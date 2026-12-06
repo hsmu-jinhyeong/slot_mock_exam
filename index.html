@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>슬롯 모의고사</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2230;--mute:#6b7385;--line:#dfe3ea;--brand:#2b5fd9;--brand-ink:#fff;--ok:#1a8a4a;--bad:#c9372c;--warn:#a86a00;--soft:#eef2fc}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#12151c;--card:#1b2029;--ink:#e8ebf2;--mute:#9aa3b5;--line:#2c3342;--brand:#7aa2ff;--brand-ink:#0d1220;--ok:#4cc382;--bad:#ff7b70;--warn:#e0a33a;--soft:#222a3d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+h1{font-size:18px;margin:12px 0 4px}
+nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:8px}
+nav button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:999px;font:inherit;cursor:pointer}
+nav button.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+main{padding:16px 0 80px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 14px}
+.card h2{font-size:16px;margin:0 0 8px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mute{color:var(--mute);font-size:13px}
+button.p,.btn{background:var(--brand);color:var(--brand-ink);border:0;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer}
+button.s{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+select,input[type=number],input[type=text]{font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.tw{overflow-x:auto;max-height:420px;overflow-y:auto}
+.err{color:var(--bad)} .ok{color:var(--ok)} .warn{color:var(--warn)}
+.passage{white-space:pre-wrap;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;font-size:14px;background:var(--soft)}
+.box{border:1px solid var(--mute);padding:6px 8px;margin:6px 0;background:var(--card)}
+.q{padding:12px 0;border-bottom:1px solid var(--line)}
+.q .t{font-weight:600}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;margin:3px 0;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.opt.sel{border-color:var(--brand);background:var(--soft)}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card))}
+.opt b{min-width:1.4em}.opt span{min-width:0;overflow-wrap:anywhere}.passage,.box,.q .t{overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.chip{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font:inherit}
+.chip.done{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.chip.ok{background:var(--ok);color:#fff;border-color:var(--ok)} .chip.bad{background:var(--bad);color:#fff;border-color:var(--bad)}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;min-width:80px}
+.bar i{display:block;height:100%;background:var(--brand)}
+.score{font-size:28px;font-weight:700}
+.sticky{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;z-index:4}
+footer{font-size:12px;color:var(--mute);padding:0 0 30px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>슬롯 모의고사</h1>
+  <nav id="nav">
+    <button data-p="bank" class="on">1 문제 은행</button>
+    <button data-p="make">2 시험지 만들기</button>
+    <button data-p="solve">3 풀이·채점</button>
+    <button data-p="hist">4 기록</button>
+  </nav>
+</div></header>
+
+<main class="wrap">
+<!-- 1. 문제 은행 -->
+<section id="bank" class="on">
+  <div class="card">
+    <h2>문제 은행 CSV 올리기</h2>
+    <p class="mute">번호(슬롯)별 유형은 고정하고 문항과 보기 순서만 바꾸는 앱입니다. 문제 CSV는 이 기기에서만 읽고 어디에도 전송하지 않습니다.</p>
+    <div class="row"><input type="file" id="file" accept=".csv,text/csv"> <button class="s" id="clearBank">문제 은행 비우기</button></div>
+    <div id="bankMsg" style="margin-top:10px"></div>
+  </div>
+  <div class="card" id="errCard" style="display:none"><h2>형식 오류 행 <span class="mute">(제외되며 아래 목록에 나오지 않습니다)</span></h2><div class="tw"><table id="errTable"></table></div></div>
+  <div class="card" id="listCard" style="display:none">
+    <h2>문제 목록</h2>
+    <div class="row">
+      <label>과목 <select id="fSubj"></select></label>
+      <label>유형 <select id="fType"></select></label>
+      <label>검수 <select id="fState"><option value="">전체</option><option>미검수</option><option>확인</option><option>제외</option></select></label>
+      <span class="mute" id="listCount"></span>
+    </div>
+    <div class="tw" style="margin-top:8px"><table id="listTable"></table></div>
+    <p class="mute">검수 상태·유형 수정은 검수 도구(Streamlit)에서 하고, 내려받은 검수본 CSV를 여기에 올려 사용합니다. '제외' 문항은 시험지에 쓰이지 않습니다.</p>
+  </div>
+</section>
+
+<!-- 2. 시험지 만들기 -->
+<section id="make">
+  <div class="card">
+    <h2>시험지 만들기</h2>
+    <div class="row">
+      <label>과목 <select id="mSubj"></select></label>
+      <label>시험 틀 <select id="mFrame"></select></label>
+      <label>형 개수 <select id="mForms"><option>2</option><option selected>3</option></select></label>
+      <label>시드 <input type="number" id="mSeed" value="0" min="0" style="width:90px"></label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label><input type="checkbox" id="mChecked"> 검수 '확인' 문항만 사용</label>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="p" id="gen">시험지 생성</button></div>
+    <div id="frameView" style="margin-top:10px"></div>
+    <div id="genMsg" style="margin-top:8px"></div>
+  </div>
+  <div class="card" id="genCard" style="display:none">
+    <h2>생성 결과</h2>
+    <div id="genInfo" class="mute"></div>
+    <div class="row" style="margin-top:8px">
+      <button class="p" id="goSolve">풀이 시작</button>
+      <button class="s" id="printAll">문제지 인쇄·PDF</button>
+      <button class="s" id="dlAns">정답표 CSV</button>
+    </div>
+    <div class="tw" style="margin-top:10px"><table id="ansTable"></table></div>
+  </div>
+</section>
+
+<!-- 3. 풀이·채점 -->
+<section id="solve">
+  <div class="card" id="noExam">아직 시험지가 없습니다. '2 시험지 만들기'에서 먼저 생성하세요.</div>
+  <div id="examBox" style="display:none">
+    <div class="card">
+      <div class="row">
+        <label>형 <select id="sForm"></select></label>
+        <label>제한 시간(분, 0=없음) <input type="number" id="sMin" value="0" min="0" max="180" style="width:80px"></label>
+        <button class="s" id="sStart">시간 시작</button>
+        <b id="timer"></b>
+      </div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div id="result"></div>
+    <div class="card" id="qList"></div>
+  </div>
+</section>
+
+<!-- 4. 기록 -->
+<section id="hist">
+  <div class="card"><h2>풀이 기록 <span class="mute">(이 브라우저에만 저장)</span></h2>
+    <div id="histBody"></div>
+    <div class="row" style="margin-top:10px"><button class="s" id="clearHist">기록 전체 삭제</button></div>
+    <p class="mute">공용 기기에서는 기록이 다른 사람에게 보일 수 있으니, 사용 후 삭제하세요.</p>
+  </div>
+</section>
+</main>
+
+<div class="sticky" id="submitBar" style="display:none">
+  <span id="progress" class="mute"></span>
+  <button class="p" id="submit">제출하고 채점</button>
+</div>
+
+<footer class="wrap">
+  학습 연습용이며 실제 시험 출제와 무관합니다. 정답은 공식 자료로 다시 확인하세요.<br>
+  문제 출처: 인사혁신처, 「공무원 기출문제 데이터셋(2005~2026)」 / 원자료: 사이버국가고시센터(gongmuwon.gosi.kr). 일부 지문은 제3자 저작물일 수 있습니다.
+</footer>
+
+<script>
+'use strict';
+/* ---------------- 시험 틀 ---------------- */
+const pick = (arr, idx) => idx.map(n => arr[n - 1]);
+const EN20 = ['어휘(빈칸)','어휘(빈칸)','어휘(빈칸)','내용 일치','생활영어','주제·제목·목적','내용 일치','주제·제목·목적','어휘(유의어)','주제·제목·목적','내용 일치','내용 일치','어법','어법','주제·제목·목적','문장 삽입','흐름상 어색한 문장','순서 배열','빈칸 추론','빈칸 추론'];
+const KO20 = ['순서 배열','화법(대화·말하기)','어문규정·국어지식','어휘 의미','화법(대화·말하기)','어문규정·국어지식','문학 감상','추론 이해','한자·관용 표현','추론 이해','내용 이해','문장 삽입','내용 이해','어휘 의미','문학 감상','추론 이해','내용 이해','어문규정·국어지식','빈칸·연결','빈칸·연결'];
+const FRAMES = {
+  '영어': {'20문항': EN20, '12문항(축소)': pick(EN20, [1,2,5,6,7,10,11,13,16,17,18,19])},
+  '국어': {'20문항(구형 틀)': KO20, '12문항(축소)': pick(KO20, [1,2,3,4,7,8,9,11,12,16,17,19])}
+};
+const SOURCE = '인사혁신처, 「공무원 기출문제 데이터셋(2005~2026)」 / 원자료: 사이버국가고시센터(gongmuwon.gosi.kr)';
+const REQUIRED = ['문제ID','슬롯유형','질문','보기1','보기2','보기3','보기4','정답'];
+const FORMS = 'ABCDEFG';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+/* ---------------- 상태 ---------------- */
+let S = {pool: [], exams: null, frameName: '', subj: '', seed: 0, answers: {}, form: 'A', submitted: false, timer: null, endAt: 0};
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+};
+
+/* ---------------- 서식 ---------------- */
+function fmt(t){
+  let s = esc(t);
+  s = s.replace(/\[\[밑줄\]\]/g,'<u>').replace(/\[\[\/밑줄\]\]/g,'</u>');
+  s = s.replace(/\[\[상자:([^\]]*)\]\]/g,'<div class="box"><b>$1</b><br>').replace(/\[\[\/상자\]\]/g,'</div>');
+  s = s.replace(/\[\[빈칸\]\]/g,'______');
+  return s.replace(/\[\[\/?[^\]]*\]\]/g,'');
+}
+
+/* ---------------- CSV ---------------- */
+function parseCSV(text){
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (q){ if (c === '"'){ if (text[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
+    else if (c !== '\r') f += c;
+  }
+  if (f !== '' || row.length){ row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(x => x !== ''));
+}
+function toCSV(rows){
+  return '﻿' + rows.map(r => r.map(v => { v = String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; }).join(',')).join('\r\n');
+}
+const lockOf = v => /^(1|true)$/i.test(String(v ?? '').trim()) ? 1 : 0;
+
+function validate(rows){
+  const head = rows[0]; const miss = REQUIRED.filter(c => !head.includes(c));
+  if (miss.length) throw new Error('필수 열이 없습니다: ' + miss.join(', '));
+  const idx = Object.fromEntries(head.map((h,i) => [h.trim(), i]));
+  const g = (r,c) => (idx[c] === undefined ? '' : (r[idx[c]] ?? '')).trim();
+  const good = [], bad = [], seen = new Set();
+  rows.slice(1).forEach((r, i) => {
+    const e = []; const id = g(r,'문제ID'); const lock = lockOf(g(r,'보기섞기금지'));
+    if (!id) e.push('문제ID 비어 있음'); else if (seen.has(id)) e.push('문제ID 중복'); else seen.add(id);
+    if (!g(r,'슬롯유형')) e.push('슬롯유형 비어 있음');
+    if (!g(r,'질문')) e.push('질문 비어 있음');
+    const a = Number(g(r,'정답'));
+    if (!(Number.isInteger(a) && a >= 1 && a <= 4) || g(r,'정답') === '') e.push('정답이 1~4가 아님');
+    const empty = [1,2,3,4].filter(k => !g(r,'보기' + k));
+    if (empty.length && !lock) e.push('보기' + empty.join(',') + ' 비어 있음(보기섞기금지가 아님)');
+    if (empty.length && lock && empty.length < 4) e.push('보기 일부만 비어 있음');
+    if (e.length) { bad.push({row: i + 2, id, msg: e.join(' / ')}); return; }
+    const raw = r[idx['지문']] ?? '';
+    good.push({
+      id, subj: g(r,'과목'), type: g(r,'슬롯유형'), q: r[idx['질문']].trim(), passage: raw,
+      opts: [1,2,3,4].map(k => (r[idx['보기' + k]] ?? '').trim()), ans: a, lock,
+      src: [g(r,'시험종류'), g(r,'연도'), g(r,'시험명'), g(r,'원문항번호') ? g(r,'원문항번호') + '번' : ''].filter(Boolean).join(' '),
+      ansSrc: idx['정답출처'] === undefined ? '정답표' : g(r,'정답출처'),
+      state: ['확인','제외'].includes(g(r,'검수상태')) ? g(r,'검수상태') : '미검수'
+    });
+  });
+  return {good, bad};
+}
+
+/* ---------------- 난수·엔진 ---------------- */
+function rng(seed){ let a = (seed >>> 0) + 0x9E3779B9; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function shuffle(arr, r){ const a = arr.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function usable(pool, subj, onlyChecked){
+  return pool.filter(p => (!p.subj || p.subj === subj) && p.state !== '제외' && p.ansSrc === '정답표' && (!onlyChecked || p.state === '확인'));
+}
+function buildExam(pool, frame, nForms, seed){
+  const r = rng(seed), need = {};
+  frame.forEach(t => need[t] = (need[t] || 0) + nForms);
+  for (const [t, k] of Object.entries(need)){
+    const have = pool.filter(p => p.type === t).length;
+    if (have < k) throw new Error(`유형 "${t}" 문항 부족: 필요 ${k}, 보유 ${have}`);
+  }
+  const usedId = new Set(), usedPass = new Set();
+  const exams = {}; for (let i = 0; i < nForms; i++) exams[FORMS[i]] = [];
+  frame.forEach((t, n) => {
+    const cand = shuffle(pool.filter(p => p.type === t), r), picked = [];
+    for (const p of cand){
+      const key = (p.passage || p.id).slice(0, 80);
+      if (usedId.has(p.id) || usedPass.has(key)) continue;
+      picked.push(p); usedId.add(p.id); usedPass.add(key);
+      if (picked.length === nForms) break;
+    }
+    if (picked.length < nForms) throw new Error(`${n + 1}번 슬롯(${t})을 중복 없이 채울 수 없음`);
+    picked.forEach((p, k) => {
+      let order = [0,1,2,3]; if (!p.lock) order = shuffle(order, r);
+      exams[FORMS[k]].push({no: n + 1, type: t, id: p.id, passage: p.passage, q: p.q, opts: order.map(o => p.opts[o]),
+        ans: order.indexOf(p.ans - 1) + 1, lock: !!p.lock, src: p.src});
+    });
+  });
+  return exams;
+}
+
+/* ---------------- 화면 전환 ---------------- */
+function show(p){
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === p));
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+  $('submitBar').style.display = (p === 'solve' && S.exams && !S.submitted) ? 'flex' : 'none';
+  window.scrollTo(0, 0);
+}
+$('nav').addEventListener('click', e => { if (e.target.dataset.p) show(e.target.dataset.p); });
+
+/* ---------------- 1. 문제 은행 ---------------- */
+function subjects(){ const s = [...new Set(S.pool.map(p => p.subj).filter(Boolean))]; return s.length ? s : Object.keys(FRAMES); }
+function renderBank(){
+  const has = S.pool.length > 0;
+  $('listCard').style.display = has ? '' : 'none';
+  if (!has) return;
+  const subs = subjects();
+  const fillSel = (el, opts, keep) => { const cur = keep ?? el.value; el.innerHTML = opts.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join(''); if (opts.some(o => o[0] === cur)) el.value = cur; };
+  fillSel($('fSubj'), [['', '전체'], ...subs.map(s => [s, s])]);
+  const types = [...new Set(S.pool.filter(p => !$('fSubj').value || p.subj === $('fSubj').value).map(p => p.type))].sort();
+  fillSel($('fType'), [['', '전체'], ...types.map(t => [t, t])]);
+  const view = S.pool.filter(p => (!$('fSubj').value || p.subj === $('fSubj').value) && (!$('fType').value || p.type === $('fType').value) && (!$('fState').value || p.state === $('fState').value));
+  $('listCount').textContent = `${view.length}개 / 전체 ${S.pool.length}개`;
+  $('listTable').innerHTML = '<tr><th>번호</th><th>과목</th><th>유형</th><th>섞기금지</th><th>검수</th><th>질문</th><th>출처</th></tr>' +
+    view.slice(0, 300).map(p => `<tr><td>${esc(p.src.match(/(\d+)번$/)?.[1] || '')}</td><td>${esc(p.subj)}</td><td>${esc(p.type)}</td><td>${p.lock ? '예' : ''}</td><td>${esc(p.state)}</td><td>${esc(p.q.slice(0, 60))}</td><td>${esc(p.src)}</td></tr>`).join('') +
+    (view.length > 300 ? `<tr><td colspan="7" class="mute">처음 300개만 표시합니다. 필터로 좁혀 보세요.</td></tr>` : '');
+  ['fSubj','fType','fState'].forEach(id => $(id).onchange = renderBank);
+  renderMakeOptions();
+}
+function loadCSVText(text, name){
+  let res;
+  try { res = validate(parseCSV(text)); }
+  catch (e){ $('bankMsg').innerHTML = `<span class="err">${esc(e.message)}</span>`; return; }
+  const {good, bad} = res;
+  $('bankMsg').innerHTML = `<b>${esc(name)}</b>: 전체 ${good.length + bad.length}행 중 <span class="ok">정상 ${good.length}행</span>, <span class="${bad.length ? 'err' : ''}">오류 ${bad.length}행</span>`;
+  $('errCard').style.display = bad.length ? '' : 'none';
+  $('errTable').innerHTML = '<tr><th>행번호</th><th>문제ID</th><th>오류</th></tr>' + bad.map(b => `<tr><td>${b.row}</td><td>${esc(b.id)}</td><td class="err">${esc(b.msg)}</td></tr>`).join('');
+  if (!good.length) return;
+  S.pool = good; S.exams = null; S.answers = {}; S.submitted = false;
+  store.set('pool', {name, rows: good}); store.del('cur');
+  renderBank(); renderSolve(); renderMake();
+}
+$('file').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => loadCSVText(r.result, f.name); r.readAsText(f, 'utf-8'); };
+$('clearBank').onclick = () => { S.pool = []; S.exams = null; store.del('pool'); store.del('cur'); $('bankMsg').textContent = ''; $('errCard').style.display = 'none'; renderBank(); renderMake(); renderSolve(); };
+
+/* ---------------- 2. 시험지 만들기 ---------------- */
+function renderMakeOptions(){
+  const subs = subjects().filter(s => FRAMES[s]);
+  const cur = $('mSubj').value;
+  $('mSubj').innerHTML = subs.map(s => `<option>${esc(s)}</option>`).join('');
+  if (subs.includes(cur)) $('mSubj').value = cur;
+  $('mSubj').onchange = renderFrameSel; renderFrameSel();
+}
+function renderFrameSel(){
+  const s = $('mSubj').value; const fr = FRAMES[s] || {};
+  const cur = $('mFrame').value;
+  $('mFrame').innerHTML = Object.keys(fr).map(k => `<option>${esc(k)}</option>`).join('');
+  if (fr[cur]) $('mFrame').value = cur;
+  $('mFrame').onchange = renderFrameView; renderFrameView();
+}
+function renderFrameView(){
+  const fr = (FRAMES[$('mSubj').value] || {})[$('mFrame').value];
+  $('frameView').innerHTML = fr ? '<div class="mute">시험 틀(번호 → 유형, 번호별로 고정)</div><div class="tw" style="max-height:150px"><table>' + fr.map((t, i) => `<tr><td style="width:3em">${i + 1}</td><td>${esc(t)}</td></tr>`).join('') + '</table></div>' : '';
+}
+function renderMake(){
+  $('gen').disabled = !S.pool.length;
+  $('genMsg').innerHTML = S.pool.length ? '' : '<span class="warn">먼저 \'1 문제 은행\'에서 CSV를 올리세요.</span>';
+  renderMakeOptions();
+  if (S.exams){
+    $('genCard').style.display = '';
+    const n = Object.keys(S.exams).length, m = S.exams.A.length;
+    $('genInfo').textContent = `${S.subj} · ${S.frameName} · ${n}형 · 시드 ${S.seed} — 형 간 문항 중복 없음`;
+    $('ansTable').innerHTML = '<tr><th>번호</th><th>유형</th>' + Object.keys(S.exams).map(f => `<th>${f}형</th>`).join('') + '</tr>' +
+      S.exams.A.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.type)}</td>${Object.keys(S.exams).map(f => `<td>${S.exams[f][i].ans}</td>`).join('')}</tr>`).join('');
+  } else $('genCard').style.display = 'none';
+}
+$('gen').onclick = () => {
+  const subj = $('mSubj').value, fname = $('mFrame').value, nf = Number($('mForms').value), seed = parseInt($('mSeed').value || '0', 10);
+  try {
+    const exams = buildExam(usable(S.pool, subj, $('mChecked').checked), FRAMES[subj][fname], nf, seed);
+    S.exams = exams; S.subj = subj; S.frameName = fname; S.seed = seed; S.answers = {}; S.submitted = false; S.form = 'A';
+    saveCur(); $('genMsg').innerHTML = '<span class="ok">생성했습니다.</span>'; renderMake(); renderSolve();
+  } catch (e){ S.exams = null; $('genMsg').innerHTML = `<span class="err">${esc(e.message)}</span>`; renderMake(); renderSolve(); }
+};
+$('goSolve').onclick = () => show('solve');
+$('dlAns').onclick = () => {
+  const forms = Object.keys(S.exams);
+  const csv = toCSV([['번호', '유형', ...forms.map(f => f + '형')], ...S.exams.A.map((it, i) => [i + 1, it.type, ...forms.map(f => S.exams[f][i].ans)])]);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'})); a.download = '정답표.csv'; a.click();
+};
+function examHTML(form, items){
+  return `<html><head><meta charset="utf-8"><title>슬롯 모의고사 ${form}형</title><style>body{font-family:"Malgun Gothic",sans-serif;max-width:780px;margin:24px auto;line-height:1.6}.q{margin:16px 0;break-inside:avoid}.p{white-space:pre-wrap;border:1px solid #aaa;padding:8px;margin:6px 0;font-size:14px}.box{border:1px solid #777;padding:6px;margin:6px 0}.o{margin:2px 0 2px 14px}.s{font-size:11px;color:#666;margin-top:20px}.pb{page-break-after:always}</style></head><body><h1>슬롯 모의고사 (${esc(S.subj)}) — ${form}형</h1>` +
+    items.map(it => `<div class="q"><b>${it.no}.</b> ${fmt(it.q)}${it.passage ? `<div class="p">${fmt(it.passage)}</div>` : ''}${it.opts.map((o, i) => o ? `<div class="o">${'①②③④'[i]} ${fmt(o)}</div>` : '').join('')}</div>`).join('') +
+    `<div class="s">${esc(SOURCE)}. 학습 연습용이며 일부 지문은 제3자 저작물일 수 있음.</div></body></html>`;
+}
+$('printAll').onclick = () => {
+  const w = window.open('', '_blank'); if (!w) { alert('팝업이 막혀 있습니다. 허용 후 다시 눌러 주세요.'); return; }
+  w.document.write(Object.keys(S.exams).map(f => examHTML(f, S.exams[f]).replace(/^.*<body>/s, '<div class="pb">').replace('</body></html>', '</div>')).join('').replace(/^/, '<html><head><meta charset="utf-8"><title>문제지</title><style>body{font-family:"Malgun Gothic",sans-serif;max-width:780px;margin:24px auto;line-height:1.6}.q{margin:16px 0;break-inside:avoid}.p{white-space:pre-wrap;border:1px solid #aaa;padding:8px;margin:6px 0;font-size:14px}.box{border:1px solid #777;padding:6px;margin:6px 0}.o{margin:2px 0 2px 14px}.s{font-size:11px;color:#666;margin-top:20px}.pb{page-break-after:always}</style></head><body>') + '</body></html>');
+  w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
+};
+function saveCur(){ if (S.exams) store.set('cur', {exams: S.exams, subj: S.subj, frameName: S.frameName, seed: S.seed, answers: S.answers, submitted: S.submitted, form: S.form}); }
+
+/* ---------------- 3. 풀이·채점 ---------------- */
+function renderSolve(){
+  const has = !!S.exams;
+  $('noExam').style.display = has ? 'none' : ''; $('examBox').style.display = has ? '' : 'none';
+  if (!has){ $('submitBar').style.display = 'none'; return; }
+  const forms = Object.keys(S.exams);
+  $('sForm').innerHTML = forms.map(f => `<option value="${f}">${f}형</option>`).join(''); $('sForm').value = S.form;
+  $('sForm').onchange = () => { S.form = $('sForm').value; saveCur(); renderSolve(); };
+  const items = S.exams[S.form], ans = (S.answers[S.form] ||= {});
+  $('chips').innerHTML = items.map(it => {
+    let c = 'chip'; if (S.submitted) c += ans[it.no] === it.ans ? ' ok' : ' bad'; else if (ans[it.no]) c += ' done';
+    return `<button class="${c}" data-no="${it.no}">${it.no}</button>`;
+  }).join('');
+  $('chips').onclick = e => { const n = e.target.dataset.no; if (n) document.getElementById('q' + n).scrollIntoView({behavior: 'smooth', block: 'start'}); };
+  $('qList').innerHTML = items.map(it => {
+    const mine = ans[it.no];
+    const opts = it.opts.map((o, i) => {
+      const k = i + 1; let c = 'opt';
+      if (S.submitted){ if (k === it.ans) c += ' right'; else if (k === mine) c += ' wrong'; } else if (k === mine) c += ' sel';
+      return `<div class="${c}" data-no="${it.no}" data-k="${k}"><b>${'①②③④'[i]}</b><span>${fmt(o)}</span></div>`;
+    }).join('');
+    return `<div class="q" id="q${it.no}"><div class="mute">${esc(it.type)}</div><div class="t">${it.no}. ${fmt(it.q)}</div>${it.passage ? `<div class="passage">${fmt(it.passage)}</div>` : ''}${opts}` +
+      (S.submitted ? `<div class="mute">내 답: ${mine ? '①②③④'[mine - 1] : '미응답'} · 정답: ${'①②③④'[it.ans - 1]} · ${esc(it.src)}</div>` : '') + `</div>`;
+  }).join('');
+  $('qList').onclick = e => {
+    if (S.submitted) return; const o = e.target.closest('.opt'); if (!o) return;
+    const no = Number(o.dataset.no), k = Number(o.dataset.k);
+    ans[no] = ans[no] === k ? 0 : k; saveCur(); const y = window.scrollY; renderSolve(); window.scrollTo(0, y);
+  };
+  const done = items.filter(it => ans[it.no]).length;
+  $('progress').textContent = `${done} / ${items.length} 응답`;
+  $('submit').disabled = S.submitted;
+  if (document.getElementById('solve').classList.contains('on')) $('submitBar').style.display = S.submitted ? 'none' : 'flex';
+  renderResult();
+}
+function scoreOf(form){
+  const items = S.exams[form], ans = S.answers[form] || {}, by = {};
+  let ok = 0;
+  items.forEach(it => { const b = by[it.type] ||= {c: 0, n: 0}; b.n++; if (ans[it.no] === it.ans){ b.c++; ok++; } });
+  return {ok, n: items.length, by};
+}
+function renderResult(){
+  if (!S.submitted){ $('result').innerHTML = ''; return; }
+  const r = scoreOf(S.form);
+  const rows = Object.entries(r.by).map(([t, b]) => `<tr><td>${esc(t)}</td><td>${b.c}/${b.n}</td><td style="width:40%"><div class="bar"><i style="width:${Math.round(b.c / b.n * 100)}%"></i></div></td><td>${Math.round(b.c / b.n * 100)}%</td></tr>`).join('');
+  const wrong = S.exams[S.form].filter(it => (S.answers[S.form] || {})[it.no] !== it.ans).map(it => it.no);
+  $('result').innerHTML = `<div class="card"><div class="score">${r.ok} / ${r.n}점 <span class="mute">(${Math.round(r.ok / r.n * 100)}%)</span></div>
+    <p class="mute">오답 번호: ${wrong.length ? wrong.join(', ') : '없음'} · 아래 문제에서 정답(초록)과 내 답(빨강)을 확인하세요.</p>
+    <table><tr><th>유형</th><th>정답</th><th></th><th>정답률</th></tr>${rows}</table>
+    <div class="row" style="margin-top:10px"><button class="s" id="retry">같은 시험지 다시 풀기</button></div></div>`;
+  $('retry').onclick = () => { S.answers[S.form] = {}; S.submitted = false; saveCur(); renderSolve(); };
+}
+function submit(){
+  const items = S.exams[S.form], ans = S.answers[S.form] || {};
+  const un = items.filter(it => !ans[it.no]).length;
+  if (un && !confirm(`${un}문항이 미응답입니다. 제출할까요?`)) return;
+  S.submitted = true; clearInterval(S.timer); $('timer').textContent = '';
+  const r = scoreOf(S.form), h = store.get('hist') || [];
+  h.unshift({t: new Date().toISOString(), subj: S.subj, frame: S.frameName, form: S.form, seed: S.seed, ok: r.ok, n: r.n, by: r.by});
+  store.set('hist', h.slice(0, 200)); saveCur(); renderSolve(); renderHist(); window.scrollTo(0, 0);
+}
+$('submit').onclick = submit;
+$('sStart').onclick = () => {
+  clearInterval(S.timer); const m = Number($('sMin').value);
+  if (!m){ $('timer').textContent = ''; return; }
+  S.endAt = Date.now() + m * 60000;
+  const tick = () => { const left = Math.max(0, Math.round((S.endAt - Date.now()) / 1000)); $('timer').textContent = `남은 시간 ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; if (!left){ clearInterval(S.timer); if (!S.submitted){ alert('시간이 끝났습니다. 자동으로 제출합니다.'); S.answers[S.form] ||= {}; submit(); } } };
+  tick(); S.timer = setInterval(tick, 1000);
+};
+
+/* ---------------- 4. 기록 ---------------- */
+function renderHist(){
+  const h = store.get('hist') || [];
+  if (!h.length){ $('histBody').innerHTML = '<p class="mute">아직 기록이 없습니다.</p>'; return; }
+  const agg = {}; h.forEach(r => Object.entries(r.by).forEach(([t, b]) => { const a = agg[r.subj + ' · ' + t] ||= {c: 0, n: 0}; a.c += b.c; a.n += b.n; }));
+  $('histBody').innerHTML = '<div class="tw"><table><tr><th>일시</th><th>과목</th><th>틀</th><th>형</th><th>점수</th></tr>' +
+    h.map(r => `<tr><td>${esc(new Date(r.t).toLocaleString('ko-KR'))}</td><td>${esc(r.subj)}</td><td>${esc(r.frame)}</td><td>${r.form}</td><td>${r.ok}/${r.n}</td></tr>`).join('') +
+    '</table></div><h2 style="margin-top:14px">유형별 누적 정답률</h2><table>' +
+    Object.entries(agg).sort((a, b) => a[1].c / a[1].n - b[1].c / b[1].n).map(([t, b]) => `<tr><td>${esc(t)}</td><td>${b.c}/${b.n}</td><td style="width:40%"><div class="bar"><i style="width:${Math.round(b.c / b.n * 100)}%"></i></div></td><td>${Math.round(b.c / b.n * 100)}%</td></tr>`).join('') + '</table>';
+}
+$('clearHist').onclick = () => { if (confirm('풀이 기록을 모두 삭제할까요?')){ store.del('hist'); renderHist(); } };
+
+/* ---------------- 시작 ---------------- */
+(function init(){
+  const p = store.get('pool');
+  if (p && p.rows && p.rows.length){ S.pool = p.rows; $('bankMsg').innerHTML = `<b>${esc(p.name)}</b>: 저장된 문제 ${p.rows.length}개를 불러왔습니다.`; }
+  const c = store.get('cur');
+  if (c && c.exams && S.pool.length) Object.assign(S, c);
+  renderBank(); renderMake(); renderSolve(); renderHist();
+})();
+</script>
+</body>
+</html>
