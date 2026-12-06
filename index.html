@@ -106,6 +106,7 @@ footer{font-size:12px;color:var(--mute);padding:0 0 30px}
     <div class="row" style="margin-top:8px">
       <button class="p" id="goSolve">풀이 시작</button>
       <button class="s" id="printAll">문제지 인쇄·PDF</button>
+      <button class="s" id="dlHtml">문제지 HTML 저장</button>
       <button class="s" id="dlAns">정답표 CSV</button>
     </div>
     <div class="tw" style="margin-top:10px"><table id="ansTable"></table></div>
@@ -355,15 +356,27 @@ $('dlAns').onclick = () => {
   const csv = toCSV([['번호', '유형', ...forms.map(f => f + '형')], ...S.exams.A.map((it, i) => [i + 1, it.type, ...forms.map(f => S.exams[f][i].ans)])]);
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'})); a.download = '정답표.csv'; a.click();
 };
-function examHTML(form, items){
-  return `<html><head><meta charset="utf-8"><title>슬롯 모의고사 ${form}형</title><style>body{font-family:"Malgun Gothic",sans-serif;max-width:780px;margin:24px auto;line-height:1.6}.q{margin:16px 0;break-inside:avoid}.p{white-space:pre-wrap;border:1px solid #aaa;padding:8px;margin:6px 0;font-size:14px}.box{border:1px solid #777;padding:6px;margin:6px 0}.o{margin:2px 0 2px 14px}.s{font-size:11px;color:#666;margin-top:20px}.pb{page-break-after:always}</style></head><body><h1>슬롯 모의고사 (${esc(S.subj)}) — ${form}형</h1>` +
+const PRINT_CSS = 'body{font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;max-width:780px;margin:24px auto;line-height:1.6;color:#111}h1{font-size:20px}.q{margin:16px 0;break-inside:avoid}.p{white-space:pre-wrap;border:1px solid #aaa;padding:8px;margin:6px 0;font-size:14px}.box{border:1px solid #777;padding:6px;margin:6px 0}.o{margin:2px 0 2px 14px}.s{font-size:11px;color:#666;margin-top:20px}.pb{page-break-after:always}';
+function formBody(form, items){
+  return `<div class="pb"><h1>슬롯 모의고사 (${esc(S.subj)}) — ${form}형</h1>` +
     items.map(it => `<div class="q"><b>${it.no}.</b> ${fmt(it.q)}${it.passage ? `<div class="p">${fmt(it.passage)}</div>` : ''}${it.opts.map((o, i) => o ? `<div class="o">${'①②③④'[i]} ${fmt(o)}</div>` : '').join('')}</div>`).join('') +
-    `<div class="s">${esc(SOURCE)}. 학습 연습용이며 일부 지문은 제3자 저작물일 수 있음.</div></body></html>`;
+    `<div class="s">${esc(SOURCE)}. 학습 연습용이며 일부 지문은 제3자 저작물일 수 있음.</div></div>`;
 }
+function printableHTML(){
+  return `<!doctype html><html><head><meta charset="utf-8"><title>슬롯 모의고사 문제지</title><style>${PRINT_CSS}</style></head><body>` +
+    Object.keys(S.exams).map(f => formBody(f, S.exams[f])).join('') + '</body></html>';
+}
+/* 팝업을 쓰지 않고 숨은 iframe으로 인쇄(팝업 차단 영향 없음) */
 $('printAll').onclick = () => {
-  const w = window.open('', '_blank'); if (!w) { alert('팝업이 막혀 있습니다. 허용 후 다시 눌러 주세요.'); return; }
-  w.document.write(Object.keys(S.exams).map(f => examHTML(f, S.exams[f]).replace(/^.*<body>/s, '<div class="pb">').replace('</body></html>', '</div>')).join('').replace(/^/, '<html><head><meta charset="utf-8"><title>문제지</title><style>body{font-family:"Malgun Gothic",sans-serif;max-width:780px;margin:24px auto;line-height:1.6}.q{margin:16px 0;break-inside:avoid}.p{white-space:pre-wrap;border:1px solid #aaa;padding:8px;margin:6px 0;font-size:14px}.box{border:1px solid #777;padding:6px;margin:6px 0}.o{margin:2px 0 2px 14px}.s{font-size:11px;color:#666;margin-top:20px}.pb{page-break-after:always}</style></head><body>') + '</body></html>');
-  w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
+  const old = document.getElementById('printFrame'); if (old) old.remove();
+  const f = document.createElement('iframe'); f.id = 'printFrame';
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  document.body.appendChild(f);
+  f.contentDocument.open(); f.contentDocument.write(printableHTML()); f.contentDocument.close();
+  setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { alert('인쇄 창을 열지 못했습니다. \'문제지 HTML 저장\'으로 파일을 받아 열어서 인쇄하세요.'); } }, 300);
+};
+$('dlHtml').onclick = () => {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([printableHTML()], {type: 'text/html'})); a.download = '슬롯모의고사_문제지.html'; a.click();
 };
 function saveCur(){ if (S.exams) store.set('cur', {exams: S.exams, subj: S.subj, frameName: S.frameName, seed: S.seed, answers: S.answers, submitted: S.submitted, form: S.form}); }
 
